@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TikTok Coin Charge</title>
+    <style>
+        /* CSS */
+        :root {
+            --tiktok-red: #FE2C55;
+            --tiktok-blue: #25F4EE;
+            --tiktok-text-blue: #1664F2; 
+            --border-color: #e8e8e8;
+            --background-color: #f7f7f8;
+            --text-color: #333;
+            --text-gray: #8a8a8a;
+            --charge-pink: #fe4165;
+            --success-green: #28a745;
+        }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; margin: 0; background-color: #fff; color: var(--text-color); }
+        .header { border-bottom: 1px solid var(--border-color); padding: 10px 20px; }
+        .header-content { display: flex; align-items: center; max-width: 1000px; margin: 0 auto; }
+        .logo { height: 40px; }
+        .main-container { max-width: 800px; margin: 0 auto; padding: 20px; }
+        .main-content { padding-bottom: 120px; }
+        .account-input-section label { display: block; margin-bottom: 8px; font-weight: bold; }
+        .account-input-section input { width: 100%; padding: 12px; border: 1px solid var(--border-color); border-radius: 4px; box-sizing: border-box; }
+        .error-message { color: var(--tiktok-red); font-size: 14px; margin-top: 5px; display: none; }
+        .info-text { margin: 20px 0; font-size: 16px; color: var(--text-color); }
+        .info-text span { color: var(--tiktok-red); }
+        .coin-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 15px; }
+        .coin-option { background-color: #f7f7f8; border: 2px solid transparent; border-radius: 8px; padding: 20px; text-align: center; cursor: pointer; transition: all 0.2s; position: relative; }
+        .coin-option.selected { border-color: var(--tiktok-text-blue); background-color: #eaf2ff; }
+        .coin-amount { font-size: 20px; font-weight: bold; display: flex; align-items: center; justify-content: center; margin-bottom: 8px; }
+        .coin-amount span { color: var(--tiktok-text-blue); }
+        .coin-icon { width: 24px; height: 24px; margin-right: 8px; }
+        .coin-price { color: var(--text-gray); font-size: 14px; }
+        .custom-subtext { font-size: 13px; }
+        .purchase-footer { position: fixed; bottom: 0; left: 0; right: 0; background-color: white; padding: 20px; border-top: 1px solid var(--border-color); box-shadow: 0 -4px 12px rgba(0,0,0,0.05); display: flex; justify-content: space-between; align-items: center; }
+        .total-display { font-size: 18px; color: var(--text-gray); }
+        .total-display span { color: var(--text-color); font-weight: bold; margin-left: 8px; }
+        .charge-btn { background-color: var(--charge-pink); color: white; border: none; padding: 14px 40px; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 16px; transition: background-color 0.2s; }
+        .charge-btn:disabled { background-color: #f2f2f2; color: #b8b8b8; cursor: not-allowed; }
+        .overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.6); display: flex; justify-content: center; align-items: center; opacity: 0; visibility: hidden; transition: opacity 0.3s, visibility 0.3s; z-index: 1000; }
+        .overlay.visible { opacity: 1; visibility: visible; }
+        .modal-content { background-color: white; padding: 30px; border-radius: 12px; text-align: center; width: 90%; max-width: 400px; position: relative; transform: scale(0.9); transition: transform 0.3s; }
+        .overlay.visible .modal-content { transform: scale(1); }
+        .modal-content h2 { margin-top: 0; margin-bottom: 25px; }
+        .close-btn { position: absolute; top: 10px; right: 15px; font-size: 28px; border: none; background: none; cursor: pointer; color: #aaa; }
+        .summary-line { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #f0f0f0; }
+        .summary-line.total { font-weight: bold; font-size: 18px; }
+        .terms { font-size: 12px; color: #888; margin: 20px 0; }
+        .action-btn { background-color: var(--tiktok-red); color: white; border: none; padding: 14px; width: 100%; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 16px; transition: background-color 0.2s; }
+        .payment-selection-modal { background-color: #f7f7f8; width: 100%; max-width: 500px; border-radius: 12px; overflow: hidden; transform: scale(0.9); transition: transform 0.3s; }
+        .overlay.visible .payment-selection-modal { transform: scale(1); }
+        .payment-header { padding: 15px; text-align: center; border-bottom: 1px solid var(--border-color); background-color: white; }
+        .payment-header h2 { font-size: 18px; margin: 0; }
+        .payment-body { padding: 20px; }
+        .payment-option { background-color: white; border: 1px solid var(--border-color); border-radius: 8px; margin-bottom: 15px; cursor: pointer; transition: border-color 0.2s; }
+        .payment-option.selected { border: 2px solid var(--tiktok-red); }
+        .payment-label { display: flex; align-items: center; padding: 15px; }
+        .payment-option input[type="radio"] { display: none; }
+        .radio-custom { display: inline-block; width: 20px; height: 20px; border: 2px solid var(--border-color); border-radius: 50%; margin-right: 15px; position: relative; }
+        .payment-option.selected .radio-custom { border-color: var(--tiktok-red); }
+        .radio-custom::after { content: ''; display: block; width: 10px; height: 10px; background-color: var(--tiktok-red); border-radius: 50%; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0); transition: transform 0.2s; }
+        .payment-option.selected .radio-custom::after { transform: translate(-50%, -50%) scale(1); }
+        .card-logo { height: 24px; margin-right: 10px; }
+        .card-details { font-size: 16px; }
+        .option-text { font-size: 16px; }
+        .ellipsis { margin-left: auto; font-size: 20px; color: #888; }
+        .brand-logos { margin-left: auto; display: flex; gap: 5px; }
+        .brand-logos img { height: 18px; }
+        .paypal-logo { height: 24px; margin-left: auto; }
+        .payment-footer { padding: 20px; background-color: white; border-top: 1px solid #eee; }
+        .loader-container { position: relative; width: 150px; height: 150px; display: flex; justify-content: center; align-items: center; }
+        .loader-circle { width: 100px; height: 100px; border-radius: 50%; position: absolute; mix-blend-mode: screen; }
+        .circle1 { background-color: var(--tiktok-blue); animation: spin1 2s infinite; }
+        .circle2 { background-color: var(--tiktok-red); animation: spin2 2s infinite; }
+        .loader-logo { width: 50px; height: auto; position: absolute; z-index: 10; }
+        .processing-text { position: absolute; bottom: -60px; color: white; text-align: center; line-height: 1.5; }
+        @keyframes spin1 { 0%, 100% { transform: translateX(-25%) scale(0.8); } 50% { transform: translateX(25%) scale(1); } }
+        @keyframes spin2 { 0%, 100% { transform: translateX(25%) scale(0.8); } 50% { transform: translateX(-25%) scale(1); } }
+        .success-message { background-color: white; padding: 40px; border-radius: 12px; text-align: center; }
+        .success-message h2 { color: var(--success-green); margin-top: 20px; margin-bottom: 10px; }
+        .success-icon { width: 80px; height: 80px; display: block; margin: 0 auto 20px; }
+        .success-icon .circle { stroke-dasharray: 166; stroke-dashoffset: 166; stroke-width: 2; stroke: var(--success-green); fill: none; animation: stroke 0.6s cubic-bezier(0.65, 0, 0.45, 1) forwards; }
+        .success-icon .check { transform-origin: 50% 50%; stroke-dasharray: 48; stroke-dashoffset: 48; stroke-width: 2; stroke: var(--success-green); fill: none; animation: stroke 0.3s cubic-bezier(0.65, 0, 0.45, 1) 0.8s forwards; }
+        @keyframes stroke { 100% { stroke-dashoffset: 0; } }
+        
+        /* ▼▼▼ 追加箇所 ▼▼▼ */
+        .custom-coin-input-area { display: none; }
+        .custom-coin-input-area .coin-amount { margin-bottom: 10px; }
+        .custom-coin-input {
+            border: none;
+            background: transparent;
+            width: 100%;
+            text-align: center;
+            font-size: 24px;
+            font-weight: bold;
+            color: var(--text-color);
+            border-bottom: 1px solid #ccc;
+            padding-bottom: 5px;
+            box-sizing: border-box;
+            outline: none;
+        }
+        /* Chrome, Safari, Edge, Opera */
+        .custom-coin-input::-webkit-outer-spin-button,
+        .custom-coin-input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        /* Firefox */
+        .custom-coin-input[type=number] {
+            -moz-appearance: textfield;
+        }
+        .custom-info-text {
+            font-size: 13px;
+            color: var(--text-gray);
+            margin-top: 8px;
+        }
+        .coin-option.custom-active .default-custom-view { display: none; }
+        .coin-option.custom-active .custom-coin-input-area { display: block; }
+        /* ▲▲▲ 追加箇所 ▲▲▲ */
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="header-content">
+            <img src="https://upload.wikimedia.org/wikipedia/en/a/a9/TikTok_logo.svg" alt="TikTok Logo" class="logo">
+        </div>
+    </header>
+
+    <main class="main-container">
+        <div class="main-content">
+            <div class="account-input-section">
+                <label for="accountName">アカウント名</label>
+                <input type="text" id="accountName" placeholder="@tiktok_user のように入力">
+                <p id="errorMessage" class="error-message">アカウント名とコインを選択してください。</p>
+            </div>
+            <p class="info-text">チャージ: <span>サードパーティの手数料が割引されるため、25%程度低価格になります。</span></p>
+
+            <div class="coin-grid">
+                <div class="coin-option" data-amount="30" data-price="¥52">
+                    <div class="coin-amount">
+                        <svg class="coin-icon" viewBox="0 0 48 48" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><g clip-path="url(#Icon_Color-Tiktok_Coin_svg__a)"><path d="M48 24a24 24 0 1 1-48 0 24 24 0 0 1 48 0Z" fill="#FFB84D"></path><path d="M47 24a23 23 0 1 1-46 0 23 23 0 0 1 46 0Z" fill="#FFDE55"></path><path d="M42 24a18 18 0 1 1-36 0 18 18 0 0 1 36 0Z" fill="#F7A300"></path><path d="M42 24a18 18 0 1 1-36 0 18 18 0 0 1 36 0Z" fill="#F7A80F"></path><path d="M41.94 25.5a18 18 0 1 0-35.88 0 18 18 0 0 1 35.88 0Z" fill="#E88B00"></path><path d="M41.94 25.5a18 18 0 1 0-35.88 0 18 18 0 0 1 35.88 0Z" fill="#F09207"></path><path d="M34.74 17.77v5.86c-2.06 0-4.05-.44-5.81-1.55v7.2a7.79 7.79 0 0 1-7.84 7.75 7.79 7.79 0 0 1-7.8-8.35 7.79 7.79 0 0 1 9.19-8.24v6c-.47-.13-.9-.26-1.39-.26a3.14 3.14 0 0 0-3.09 2.5 3.14 3.14 0 0 0 3.1 2.5c1.74 0 3.14-1.4 3.14-3.11V12.03h4.69a5.6 5.6 0 0 0 5.81 5.74Z" fill="#F09207"></path><path d="M34.34 18.18a5.78 5.78 0 0 1-5.82-5.74h-3.87v15.63c0 1.94-1.6 3.5-3.56 3.5a3.53 3.53 0 0 1-3.55-3.5 3.53 3.53 0 0 1 4.52-3.38v-3.9a7.38 7.38 0 0 0-8.4 7.28 7.38 7.38 0 0 0 7.43 7.34c4.1 0 7.43-3.29 7.43-7.34v-7.98a9.73 9.73 0 0 0 5.82 1.92v-3.83Z" fill="#fff"></path></g><defs><clipPath id="Icon_Color-Tiktok_Coin_svg__a"><path fill="#fff" d="M0 0h48v48H0z"></path></clipPath></defs></svg>
+                        <span>30</span>
+                    </div>
+                    <div class="coin-price">¥52</div>
+                </div>
+                <!-- ... 他のコインオプション ... -->
+                <div class="coin-option" data-amount="350" data-price="¥600">
+                    <div class="coin-amount">
+                        <svg class="coin-icon" viewBox="0 0 48 48" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><g clip-path="url(#Icon_Color-Tiktok_Coin_svg__a)"><path d="M48 24a24 24 0 1 1-48 0 24 24 0 0 1 48 0Z" fill="#FFB84D"></path><path d="M47 24a23 23 0 1 1-46 0 23 23 0 0 1 46 0Z" fill="#FFDE55"></path><path d="M42 24a18 18 0 1 1-36 0 18 18 0 0 1 36 0Z" fill="#F7A300"></path><path d="M42 24a18 18 0 1 1-36 0 18 18 0 0 1 36 0Z" fill="#F7A80F"></path><path d="M41.94 25.5a18 18 0 1 0-35.88 0 18 18 0 0 1 35.88 0Z" fill="#E88B00"></path><path d="M41.94 25.5a18 18 0 1 0-35.88 0 18 18 0 0 1 35.88 0Z" fill="#F09207"></path><path d="M34.74 17.77v5.86c-2.06 0-4.05-.44-5.81-1.55v7.2a7.79 7.79 0 0 1-7.84 7.75 7.79 7.79 0 0 1-7.8-8.35 7.79 7.79 0 0 1 9.19-8.24v6c-.47-.13-.9-.26-1.39-.26a3.14 3.14 0 0 0-3.09 2.5 3.14 3.14 0 0 0 3.1 2.5c1.74 0 3.14-1.4 3.14-3.11V12.03h4.69a5.6 5.6 0 0 0 5.81 5.74Z" fill="#F09207"></path><path d="M34.34 18.18a5.78 5.78 0 0 1-5.82-5.74h-3.87v15.63c0 1.94-1.6 3.5-3.56 3.5a3.53 3.53 0 0 1-3.55-3.5 3.53 3.53 0 0 1 4.52-3.38v-3.9a7.38 7.38 0 0 0-8.4 7.28 7.38 7.38 0 0 0 7.43 7.34c4.1 0 7.43-3.29 7.43-7.34v-7.98a9.73 9.73 0 0 0 5.82 1.92v-3.83Z" fill="#fff"></path></g><defs><clipPath id="Icon_Color-Tiktok_Coin_svg__a"><path fill="#fff" d="M0 0h48v48H0z"></path></clipPath></defs></svg>
+                        <span>350</span>
+                    </div>
+                    <div class="coin-price">¥600</div>
+                </div>
+                <div class="coin-option" data-amount="700" data-price="¥1,200">
+                    <div class="coin-amount">
+                        <svg class="coin-icon" viewBox="0 0 48 48" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><g clip-path="url(#Icon_Color-Tiktok_Coin_svg__a)"><path d="M48 24a24 24 0 1 1-48 0 24 24 0 0 1 48 0Z" fill="#FFB84D"></path><path d="M47 24a23 23 0 1 1-46 0 23 23 0 0 1 46 0Z" fill="#FFDE55"></path><path d="M42 24a18 18 0 1 1-36 0 18 18 0 0 1 36 0Z" fill="#F7A300"></path><path d="M42 24a18 18 0 1 1-36 0 18 18 0 0 1 36 0Z" fill="#F7A80F"></path><path d="M41.94 25.5a18 18 0 1 0-35.88 0 18 18 0 0 1 35.88 0Z" fill="#E88B00"></path><path d="M41.94 25.5a18 18 0 1 0-35.88 0 18 18 0 0 1 35.88 0Z" fill="#F09207"></path><path d="M34.74 17.77v5.86c-2.06 0-4.05-.44-5.81-1.55v7.2a7.79 7.79 0 0 1-7.84 7.75 7.79 7.79 0 0 1-7.8-8.35 7.79 7.79 0 0 1 9.19-8.24v6c-.47-.13-.9-.26-1.39-.26a3.14 3.14 0 0 0-3.09 2.5 3.14 3.14 0 0 0 3.1 2.5c1.74 0 3.14-1.4 3.14-3.11V12.03h4.69a5.6 5.6 0 0 0 5.81 5.74Z" fill="#F09207"></path><path d="M34.34 18.18a5.78 5.78 0 0 1-5.82-5.74h-3.87v15.63c0 1.94-1.6 3.5-3.56 3.5a3.53 3.53 0 0 1-3.55-3.5 3.53 3.53 0 0 1 4.52-3.38v-3.9a7.38 7.38 0 0 0-8.4 7.28 7.38 7.38 0 0 0 7.43 7.34c4.1 0 7.43-3.29 7.43-7.34v-7.98a9.73 9.73 0 0 0 5.82 1.92v-3.83Z" fill="#fff"></path></g><defs><clipPath id="Icon_Color-Tiktok_Coin_svg__a"><path fill="#fff" d="M0 0h48v48H0z"></path></clipPath></defs></svg>
+                        <span>700</span>
+                    </div>
+                    <div class="coin-price">¥1,200</div>
+                </div>
+                <div class="coin-option" data-amount="1400" data-price="¥2,390">
+                    <div class="coin-amount">
+                        <svg class="coin-icon" viewBox="0 0 48 48" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><g clip-path="url(#Icon_Color-Tiktok_Coin_svg__a)"><path d="M48 24a24 24 0 1 1-48 0 24 24 0 0 1 48 0Z" fill="#FFB84D"></path><path d="M47 24a23 23 0 1 1-46 0 23 23 0 0 1 46 0Z" fill="#FFDE55"></path><path d="M42 24a18 18 0 1 1-36 0 18 18 0 0 1 36 0Z" fill="#F7A300"></path><path d="M42 24a18 18 0 1 1-36 0 18 18 0 0 1 36 0Z" fill="#F7A80F"></path><path d="M41.94 25.5a18 18 0 1 0-35.88 0 18 18 0 0 1 35.88 0Z" fill="#E88B00"></path><path d="M41.94 25.5a18 18 0 1 0-35.88 0 18 18 0 0 1 35.88 0Z" fill="#F09207"></path><path d="M34.74 17.77v5.86c-2.06 0-4.05-.44-5.81-1.55v7.2a7.79 7.79 0 0 1-7.84 7.75 7.79 7.79 0 0 1-7.8-8.35 7.79 7.79 0 0 1 9.19-8.24v6c-.47-.13-.9-.26-1.39-.26a3.14 3.14 0 0 0-3.09 2.5 3.14 3.14 0 0 0 3.1 2.5c1.74 0 3.14-1.4 3.14-3.11V12.03h4.69a5.6 5.6 0 0 0 5.81 5.74Z" fill="#F09207"></path><path d="M34.34 18.18a5.78 5.78 0 0 1-5.82-5.74h-3.87v15.63c0 1.94-1.6 3.5-3.56 3.5a3.53 3.53 0 0 1-3.55-3.5 3.53 3.53 0 0 1 4.52-3.38v-3.9a7.38 7.38 0 0 0-8.4 7.28 7.38 7.38 0 0 0 7.43 7.34c4.1 0 7.43-3.29 7.43-7.34v-7.98a9.73 9.73 0 0 0 5.82 1.92v-3.83Z" fill="#fff"></path></g><defs><clipPath id="Icon_Color-Tiktok_Coin_svg__a"><path fill="#fff" d="M0 0h48v48H0z"></path></clipPath></defs></svg>
+                        <span>1,400</span>
+                    </div>
+                    <div class="coin-price">¥2,390</div>
+                </div>
+                <div class="coin-option" data-amount="3500" data-price="¥5,980">
+                    <div class="coin-amount">
+                        <svg class="coin-icon" viewBox="0 0 48 48" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><g clip-path="url(#Icon_Color-Tiktok_Coin_svg__a)"><path d="M48 24a24 24 0 1 1-48 0 24 24 0 0 1 48 0Z" fill="#FFB84D"></path><path d="M47 24a23 23 0 1 1-46 0 23 23 0 0 1 46 0Z" fill="#FFDE55"></path><path d="M42 24a18 18 0 1 1-36 0 18 18 0 0 1 36 0Z" fill="#F7A300"></path><path d="M42 24a18 18 0 1 1-36 0 18 18 0 0 1 36 0Z" fill="#F7A80F"></path><path d="M41.94 25.5a18 18 0 1 0-35.88 0 18 18 0 0 1 35.88 0Z" fill="#E88B00"></path><path d="M41.94 25.5a18 18 0 1 0-35.88 0 18 18 0 0 1 35.88 0Z" fill="#F09207"></path><path d="M34.74 17.77v5.86c-2.06 0-4.05-.44-5.81-1.55v7.2a7.79 7.79 0 0 1-7.84 7.75 7.79 7.79 0 0 1-7.8-8.35 7.79 7.79 0 0 1 9.19-8.24v6c-.47-.13-.9-.26-1.39-.26a3.14 3.14 0 0 0-3.09 2.5 3.14 3.14 0 0 0 3.1 2.5c1.74 0 3.14-1.4 3.14-3.11V12.03h4.69a5.6 5.6 0 0 0 5.81 5.74Z" fill="#F09207"></path><path d="M34.34 18.18a5.78 5.78 0 0 1-5.82-5.74h-3.87v15.63c0 1.94-1.6 3.5-3.56 3.5a3.53 3.53 0 0 1-3.55-3.5 3.53 3.53 0 0 1 4.52-3.38v-3.9a7.38 7.38 0 0 0-8.4 7.28 7.38 7.38 0 0 0 7.43 7.34c4.1 0 7.43-3.29 7.43-7.34v-7.98a9.73 9.73 0 0 0 5.82 1.92v-3.83Z" fill="#fff"></path></g><defs><clipPath id="Icon_Color-Tiktok_Coin_svg__a"><path fill="#fff" d="M0 0h48v48H0z"></path></clipPath></defs></svg>
+                        <span>3,500</span>
+                    </div>
+                    <div class="coin-price">¥5,980</div>
+                </div>
+                <div class="coin-option" data-amount="7000" data-price="¥11,950">
+                    <div class="coin-amount">
+                        <svg class="coin-icon" viewBox="0 0 48 48" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><g clip-path="url(#Icon_Color-Tiktok_Coin_svg__a)"><path d="M48 24a24 24 0 1 1-48 0 24 24 0 0 1 48 0Z" fill="#FFB84D"></path><path d="M47 24a23 23 0 1 1-46 0 23 23 0 0 1 46 0Z" fill="#FFDE55"></path><path d="M42 24a18 18 0 1 1-36 0 18 18 0 0 1 36 0Z" fill="#F7A300"></path><path d="M42 24a18 18 0 1 1-36 0 18 18 0 0 1 36 0Z" fill="#F7A80F"></path><path d="M41.94 25.5a18 18 0 1 0-35.88 0 18 18 0 0 1 35.88 0Z" fill="#E88B00"></path><path d="M41.94 25.5a18 18 0 1 0-35.88 0 18 18 0 0 1 35.88 0Z" fill="#F09207"></path><path d="M34.74 17.77v5.86c-2.06 0-4.05-.44-5.81-1.55v7.2a7.79 7.79 0 0 1-7.84 7.75 7.79 7.79 0 0 1-7.8-8.35 7.79 7.79 0 0 1 9.19-8.24v6c-.47-.13-.9-.26-1.39-.26a3.14 3.14 0 0 0-3.09 2.5 3.14 3.14 0 0 0 3.1 2.5c1.74 0 3.14-1.4 3.14-3.11V12.03h4.69a5.6 5.6 0 0 0 5.81 5.74Z" fill="#F09207"></path><path d="M34.34 18.18a5.78 5.78 0 0 1-5.82-5.74h-3.87v15.63c0 1.94-1.6 3.5-3.56 3.5a3.53 3.53 0 0 1-3.55-3.5 3.53 3.53 0 0 1 4.52-3.38v-3.9a7.38 7.38 0 0 0-8.4 7.28 7.38 7.38 0 0 0 7.43 7.34c4.1 0 7.43-3.29 7.43-7.34v-7.98a9.73 9.73 0 0 0 5.82 1.92v-3.83Z" fill="#fff"></path></g><defs><clipPath id="Icon_Color-Tiktok_Coin_svg__a"><path fill="#fff" d="M0 0h48v48H0z"></path></clipPath></defs></svg>
+                        <span>7,000</span>
+                    </div>
+                    <div class="coin-price">¥11,950</div>
+                </div>
+                <div class="coin-option" data-amount="17500" data-price="¥29,860">
+                    <div class="coin-amount">
+                        <svg class="coin-icon" viewBox="0 0 48 48" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><g clip-path="url(#Icon_Color-Tiktok_Coin_svg__a)"><path d="M48 24a24 24 0 1 1-48 0 24 24 0 0 1 48 0Z" fill="#FFB84D"></path><path d="M47 24a23 23 0 1 1-46 0 23 23 0 0 1 46 0Z" fill="#FFDE55"></path><path d="M42 24a18 18 0 1 1-36 0 18 18 0 0 1 36 0Z" fill="#F7A300"></path><path d="M42 24a18 18 0 1 1-36 0 18 18 0 0 1 36 0Z" fill="#F7A80F"></path><path d="M41.94 25.5a18 18 0 1 0-35.88 0 18 18 0 0 1 35.88 0Z" fill="#E88B00"></path><path d="M41.94 25.5a18 18 0 1 0-35.88 0 18 18 0 0 1 35.88 0Z" fill="#F09207"></path><path d="M34.74 17.77v5.86c-2.06 0-4.05-.44-5.81-1.55v7.2a7.79 7.79 0 0 1-7.84 7.75 7.79 7.79 0 0 1-7.8-8.35 7.79 7.79 0 0 1 9.19-8.24v6c-.47-.13-.9-.26-1.39-.26a3.14 3.14 0 0 0-3.09 2.5 3.14 3.14 0 0 0 3.1 2.5c1.74 0 3.14-1.4 3.14-3.11V12.03h4.69a5.6 5.6 0 0 0 5.81 5.74Z" fill="#F09207"></path><path d="M34.34 18.18a5.78 5.78 0 0 1-5.82-5.74h-3.87v15.63c0 1.94-1.6 3.5-3.56 3.5a3.53 3.53 0 0 1-3.55-3.5 3.53 3.53 0 0 1 4.52-3.38v-3.9a7.38 7.38 0 0 0-8.4 7.28 7.38 7.38 0 0 0 7.43 7.34c4.1 0 7.43-3.29 7.43-7.34v-7.98a9.73 9.73 0 0 0 5.82 1.92v-3.83Z" fill="#fff"></path></g><defs><clipPath id="Icon_Color-Tiktok_Coin_svg__a"><path fill="#fff" d="M0 0h48v48H0z"></path></clipPath></defs></svg>
+                        <span>17,500</span>
+                    </div>
+                    <div class="coin-price">¥29,860</div>
+                </div>
+
+                <!-- ▼▼▼ 変更箇所 ▼▼▼ -->
+                <div class="coin-option" id="custom-coin-option">
+                    <div class="default-custom-view">
+                        <div class="coin-amount">
+                            <svg class="coin-icon" viewBox="0 0 48 48" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><g clip-path="url(#Icon_Color-Tiktok_Coin_svg__a)"><path d="M48 24a24 24 0 1 1-48 0 24 24 0 0 1 48 0Z" fill="#FFB84D"></path><path d="M47 24a23 23 0 1 1-46 0 23 23 0 0 1 46 0Z" fill="#FFDE55"></path><path d="M42 24a18 18 0 1 1-36 0 18 18 0 0 1 36 0Z" fill="#F7A300"></path><path d="M42 24a18 18 0 1 1-36 0 18 18 0 0 1 36 0Z" fill="#F7A80F"></path><path d="M41.94 25.5a18 18 0 1 0-35.88 0 18 18 0 0 1 35.88 0Z" fill="#E88B00"></path><path d="M41.94 25.5a18 18 0 1 0-35.88 0 18 18 0 0 1 35.88 0Z" fill="#F09207"></path><path d="M34.74 17.77v5.86c-2.06 0-4.05-.44-5.81-1.55v7.2a7.79 7.79 0 0 1-7.84 7.75 7.79 7.79 0 0 1-7.8-8.35 7.79 7.79 0 0 1 9.19-8.24v6c-.47-.13-.9-.26-1.39-.26a3.14 3.14 0 0 0-3.09 2.5 3.14 3.14 0 0 0 3.1 2.5c1.74 0 3.14-1.4 3.14-3.11V12.03h4.69a5.6 5.6 0 0 0 5.81 5.74Z" fill="#F09207"></path><path d="M34.34 18.18a5.78 5.78 0 0 1-5.82-5.74h-3.87v15.63c0 1.94-1.6 3.5-3.56 3.5a3.53 3.53 0 0 1-3.55-3.5 3.53 3.53 0 0 1 4.52-3.38v-3.9a7.38 7.38 0 0 0-8.4 7.28 7.38 7.38 0 0 0 7.43 7.34c4.1 0 7.43-3.29 7.43-7.34v-7.98a9.73 9.73 0 0 0 5.82 1.92v-3.83Z" fill="#fff"></path></g><defs><clipPath id="Icon_Color-Tiktok_Coin_svg__a"><path fill="#fff" d="M0 0h48v48H0z"></path></clipPath></defs></svg>
+                            <span>カスタム</span>
+                        </div>
+                        <div class="coin-price custom-subtext">大きな金額に対応</div>
+                    </div>
+                    <div class="custom-coin-input-area">
+                        <div class="coin-amount">
+                            <svg class="coin-icon" viewBox="0 0 48 48" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><g clip-path="url(#Icon_Color-Tiktok_Coin_svg__a)"><path d="M48 24a24 24 0 1 1-48 0 24 24 0 0 1 48 0Z" fill="#FFB84D"></path><path d="M47 24a23 23 0 1 1-46 0 23 23 0 0 1 46 0Z" fill="#FFDE55"></path><path d="M42 24a18 18 0 1 1-36 0 18 18 0 0 1 36 0Z" fill="#F7A300"></path><path d="M42 24a18 18 0 1 1-36 0 18 18 0 0 1 36 0Z" fill="#F7A80F"></path><path d="M41.94 25.5a18 18 0 1 0-35.88 0 18 18 0 0 1 35.88 0Z" fill="#E88B00"></path><path d="M41.94 25.5a18 18 0 1 0-35.88 0 18 18 0 0 1 35.88 0Z" fill="#F09207"></path><path d="M34.74 17.77v5.86c-2.06 0-4.05-.44-5.81-1.55v7.2a7.79 7.79 0 0 1-7.84 7.75 7.79 7.79 0 0 1-7.8-8.35 7.79 7.79 0 0 1 9.19-8.24v6c-.47-.13-.9-.26-1.39-.26a3.14 3.14 0 0 0-3.09 2.5 3.14 3.14 0 0 0 3.1 2.5c1.74 0 3.14-1.4 3.14-3.11V12.03h4.69a5.6 5.6 0 0 0 5.81 5.74Z" fill="#F09207"></path><path d="M34.34 18.18a5.78 5.78 0 0 1-5.82-5.74h-3.87v15.63c0 1.94-1.6 3.5-3.56 3.5a3.53 3.53 0 0 1-3.55-3.5 3.53 3.53 0 0 1 4.52-3.38v-3.9a7.38 7.38 0 0 0-8.4 7.28 7.38 7.38 0 0 0 7.43 7.34c4.1 0 7.43-3.29 7.43-7.34v-7.98a9.73 9.73 0 0 0 5.82 1.92v-3.83Z" fill="#fff"></path></g><defs><clipPath id="Icon_Color-Tiktok_Coin_svg__a"><path fill="#fff" d="M0 0h48v48H0z"></path></clipPath></defs></svg>
+                            <input type="number" id="custom-coin-input" class="custom-coin-input" placeholder="30 ~ 2,500,000">
+                        </div>
+                        <div class="coin-price" id="custom-coin-price"></div>
+                        <p class="custom-info-text">コイン数を入力してください</p>
+                    </div>
+                </div>
+                <!-- ▲▲▲ 変更箇所 ▲▲▲ -->
+            </div>
+        </div>
+        
+        <div class="purchase-footer">
+            <div class="total-display">
+                合計 <span id="total-price">¥0</span>
+            </div>
+            <button id="charge-button" class="charge-btn" disabled>チャージ</button>
+        </div>
+    </main>
+
+    <!-- ... モーダル部分は変更なし ... -->
+    <div id="orderSummaryOverlay" class="overlay">
+        <div class="modal-content">
+            <button class="close-btn" id="closeSummary">&times;</button>
+            <h2>注文概要</h2>
+            <div class="summary-line"><span>アカウント:</span> <span id="summaryAccount"></span></div>
+            <div class="summary-line"><span>コイン:</span> <span id="summaryAmount"></span></div>
+            <div class="summary-line total"><span>合計:</span> <span id="summaryTotal"></span></div>
+            <p class="terms">続行すると、購入規約に同意したことになります。</p>
+            <button id="payNowBtn" class="action-btn">支払う</button>
+        </div>
+    </div>
+    <div id="paymentOverlay" class="overlay">
+        <div class="payment-selection-modal">
+            <div class="payment-header"><h2>お支払い方法</h2></div>
+            <div class="payment-body">
+                <div class="payment-option selected"><input type="radio" name="payment-method" id="jcb" checked><label for="jcb" class="payment-label"><span class="radio-custom"></span><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/4/40/JCB_logo.svg/1280px-JCB_logo.svg.png" alt="JCB" class="card-logo"><span class="card-details">**** 1080</span><span class="ellipsis">&#8230;</span></label></div>
+                <div class="payment-option"><input type="radio" name="payment-method" id="add-card"><label for="add-card" class="payment-label"><span class="radio-custom"></span><span class="option-text">クレジットカードまたはデビットカードを追加</span><div class="brand-logos"><img src="https://upload.wikimedia.org/wikipedia/commons/5/5e/Visa_Inc._logo.svg" alt="Visa"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/2/2a/Mastercard-logo.svg/1280px-Mastercard-logo.svg.png" alt="Mastercard"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/f/fa/American_Express_logo_%282018%29.svg/1200px-American_Express_logo_%282018%29.svg.png" alt="AMEX"></div></label></div>
+                <div class="payment-option"><input type="radio" name="payment-method" id="paypal"><label for="paypal" class="payment-label"><span class="radio-custom"></span><span class="option-text">PayPay</span><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAANpSURBVHhe7ZxLyxRBFMdlDypKFFEMviCKoGCEoAcfFNwcjO5F8MVD0Fw0p+DeVbyJgqA3LyA/QkQU3CQmAxKxQYSgN+U93anpqdmd2Z6ZiQ/eFBVXVd97/lVVvaqm/1MSUlJSUlJSkpIqBJKu78fDQaV0h8Nh4YvlcqFr3dM0rW+n/hM2cBj/PgyD7xK/AFbA4XAQg8Gwb8FgiH5/v2h2djZEQkGhp4n/gANQwWq1t6ys7MnS0nK/y+V61Wo1L+qHh4ePdnZ2XjKZrB8IRPof8AAqgEqlIJfLSdLW1tYQiUSsoqICubm5rMFgwBQKxa/o9/uvOjs7PyYSCf8DB6CCbDZ7RkdHH7O0tHRaKBReUSiUPAGBfL5AIPB/4AAqgEgkIhaLBdLe3t5KS0v7gJqaGjk4OFhvb2//gNVq/Q84gAro9XqIovjqysrKEyKR6L2srCyhUChYJpMhISEBxcXFzM7O/i2w2+0/4ADG4/GIx+NkWltbOysrK+v9fj+hVqv5LBaLAwcHByiVSkZGRo5NTk5+DXQ6/U84gJOTEyQSCaSlpaV7enr+CwaDVF5eztHR0TGAiYkJUigUnJqa8jcwGAx/gQNYWFhgf3//I2tra+vU1NQQcHCwAQcHB4mIiOCysrLzOTk5oFar2d7e/gPYbLal2dDQAPM0tLS0MD09HU1NzZydnZ2SkvL5+TlerVaPj4//BwYGBhgfH38A+vr6uLm5YX5+/hUFBQVERkaSmZlpPT09bGxszM3Nzc3m5uabm5ubX15efgM0Nzf/CQeQn59PbW3tJW1tbczPz0cwGPzY2Nhyc3PzVVZWUlBQwPLycsPDw0tLS8ubm5v/AJqbmw0eQHNzM4lEglQqFYIgkMvlqKurY3p6+hW0trZycnKSHx8fFhcXGxwcrLOz8xXQ3Ny8v7q6+v/wADs7OywuLp5QU1NDQkKCnZ0dpqamZjc3N4uKigoKCvJXVVVRUFDg7e3tN9Df339JRkZG/wUOYGpqCmKxeP+VlZV7e3v5Kysr2d7e/gYGBgbo6uryV1ZWVlRU/A2Mj4+/rbi4+H94AIPBoKWlBaGhoWRwcPC9vLz8VVdXk5OTw+DgYH///v011NfXf0lxcfEvcACv10tubq5YLVabmpr+l5iYyNramtHR0SUlJaWkpKT8bUxMTL6kpOT/wwGMRiMvLy+JRqNJcXHx/ysrK9zc3CwsLExISODk5GRecE1JSUlJSUlJStokj/gHZ6iQhT+J7UIAAAAASUVORK5CYII="  alt="PayPay" class="paypal-logo"></label></div>
+            </div>
+            <div class="payment-footer"><button id="confirmPaymentBtn" class="action-btn">今すぐ支払う</button></div>
+        </div>
+    </div>
+    <div id="loadingOverlay" class="overlay">
+        <div class="loader-container"><div class="loader-circle circle1"></div><div class="loader-circle circle2"></div><svg class="loader-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 286 328"><path d="M208.11 0c-10.8 2.1-40.3 6.4-58.3 9.4-42.2 7-73.4 17.3-94.6 31.3-25.2 16.7-43 39.4-53.1 67.5-3.3 9.2-5.1 16-6.2 24.3-3.3 26.6-1.5 53.6 5.3 79.4 5.3 19.8 13.9 38.3 25.2 53.6 15.6 20.8 37.1 36.8 62 46.5 24.5 9.5 51.2 12.6 77.6 9.4 27.2-3.3 53.1-13.6 74.3-30.2 23.3-18.4 40.8-44.5 49.2-73.4 6.2-21.3 8.3-43.5 6.2-65.7-2.1-23.1-9.9-45.3-22.3-64.6-13.4-20.8-32.8-37.8-56.1-48.6-11.3-5.2-23.3-9.1-35.7-11.7-4.2-1-8.5-1.8-12.8-2.4-.2 0-1.3-.2-2.6-.3-1.6-.2-3.2-.3-4.8-.4-3.1-.2-6.2-.3-9.4-.3v107.4c17 0 33.3-5.9 45.9-17.3 14.2-12.8 21.8-31.1 21.8-49.7 0-2.8-.2-5.6-.6-8.3 15.6 11.2 26.3 28.5 29.8 47.9 4.8 26.3-5.9 53.1-26.6 69.4-21.8 17-51.2 20.3-77.6 10.5-23.3-8.8-41.9-28.5-49.2-51.7-5.9-19-5.6-39.7 1-58.3 6.2-17.8 18.2-33.1 34.3-42.7v101.1c-16.2 3.3-32.8-1.5-45-12.8-13.1-12.3-20.1-29.3-19.5-46.5.6-18.2 8.5-35.7 21.8-48.1 13.9-13.1 32.8-20.3 52-20.3 3.3 0 6.5.2 9.7.6v-101c-.1.1-10.5.1-10.5.1Z" fill="#fff"/></svg><p class="processing-text">Processing your payment<br>This could take few seconds</p></div>
+    </div>
+    <div id="successOverlay" class="overlay">
+        <div class="success-message">
+            <svg class="success-icon" viewBox="0 0 52 52">
+                <circle class="circle" cx="26" cy="26" r="25" fill="none"/>
+                <path class="check" fill="none" d="M14.1 27.2l7.1 7.2 16.7-16.8"/>
+            </svg>
+            <h2>完了！</h2>
+            <p><span id="recipientName"></span> さんに<br><span id="sentAmount"></span> コインを送りました。</p>
+        </div>
+    </div>
+
+    <script>
+        // ▼▼▼ 変更箇所 ▼▼▼
+        const accountNameInput = document.getElementById('accountName');
+        const errorMessage = document.getElementById('errorMessage');
+        const coinOptions = document.querySelectorAll('.coin-option');
+        const totalPriceDisplay = document.getElementById('total-price');
+        const chargeButton = document.getElementById('charge-button');
+
+        const orderSummaryOverlay = document.getElementById('orderSummaryOverlay');
+        const paymentOverlay = document.getElementById('paymentOverlay');
+        const loadingOverlay = document.getElementById('loadingOverlay');
+        const successOverlay = document.getElementById('successOverlay');
+
+        const payNowBtn = document.getElementById('payNowBtn');
+        const confirmPaymentBtn = document.getElementById('confirmPaymentBtn');
+        const closeSummaryBtn = document.getElementById('closeSummary');
+        const summaryAccount = document.getElementById('summaryAccount');
+        const summaryAmount = document.getElementById('summaryAmount');
+        const summaryTotal = document.getElementById('summaryTotal');
+        const recipientNameSpan = document.getElementById('recipientName');
+        const sentAmountSpan = document.getElementById('sentAmount');
+        const paymentOptions = document.querySelectorAll('.payment-option');
+
+        // Custom coin elements
+        const customCoinOption = document.getElementById('custom-coin-option');
+        const customCoinInput = document.getElementById('custom-coin-input');
+        const customCoinPrice = document.getElementById('custom-coin-price');
+
+        let selectedOption = null;
+        let accountName = "";
+        let customCoinData = { amount: 0, price: '¥0' };
+
+        const COIN_RATE = 1.706; // 4,265,000 / 2,500,000
+        const MAX_COINS = 2500000;
+        const MIN_COINS = 30;
+
+        // Function to format numbers with commas
+        const formatNumber = (num) => num.toLocaleString();
+
+        // Update total price and button state
+        const updateFooter = (price, isValid) => {
+            totalPriceDisplay.textContent = price;
+            chargeButton.disabled = !isValid;
+        };
+        
+        // Reset and clear custom coin input state
+        const resetCustomCoin = () => {
+            customCoinOption.classList.remove('custom-active');
+            customCoinInput.value = '';
+            customCoinPrice.textContent = '';
+        };
+
+        coinOptions.forEach(option => {
+            option.addEventListener('click', () => {
+                if (selectedOption) {
+                    selectedOption.classList.remove('selected');
+                }
+                
+                // If another option is selected, reset the custom one
+                if (option.id !== 'custom-coin-option') {
+                    resetCustomCoin();
+                    updateFooter(option.dataset.price, true);
+                } else {
+                    option.classList.add('custom-active');
+                    customCoinInput.focus();
+                    const currentAmount = parseInt(customCoinInput.value, 10);
+                    const isValid = currentAmount >= MIN_COINS && currentAmount <= MAX_COINS;
+                    updateFooter(customCoinData.price, isValid);
+                }
+                
+                option.classList.add('selected');
+                selectedOption = option;
+
+                errorMessage.style.display = 'none';
+            });
+        });
+
+        customCoinInput.addEventListener('input', () => {
+            let amount = parseInt(customCoinInput.value, 10) || 0;
+            
+            if (amount > MAX_COINS) {
+                amount = MAX_COINS;
+                customCoinInput.value = amount;
+            }
+            
+            const isValid = amount >= MIN_COINS && amount <= MAX_COINS;
+            let price = 0;
+
+            if (amount > 0) {
+                price = Math.round(amount * COIN_RATE);
+            }
+
+            customCoinData = {
+                amount: amount,
+                price: `¥${formatNumber(price)}`
+            };
+
+            customCoinPrice.textContent = customCoinData.price;
+            updateFooter(customCoinData.price, isValid);
+        });
+
+        chargeButton.addEventListener('click', () => {
+            accountName = accountNameInput.value.trim();
+            if (accountName === "" || !selectedOption) {
+                errorMessage.style.display = 'block';
+                return;
+            }
+            
+            let amount, total;
+            if (selectedOption.id === 'custom-coin-option') {
+                amount = `${formatNumber(customCoinData.amount)} コイン`;
+                total = customCoinData.price;
+            } else {
+                amount = `${formatNumber(parseInt(selectedOption.dataset.amount))} コイン`;
+                total = selectedOption.dataset.price;
+            }
+
+            summaryAccount.textContent = accountName;
+            summaryAmount.textContent = amount;
+            summaryTotal.textContent = total;
+            
+            orderSummaryOverlay.classList.add('visible');
+        });
+        
+        // --- Rest of the JavaScript is unchanged ---
+
+        payNowBtn.addEventListener('click', () => {
+            orderSummaryOverlay.classList.remove('visible');
+            paymentOverlay.classList.add('visible');
+        });
+
+        confirmPaymentBtn.addEventListener('click', () => {
+            paymentOverlay.classList.remove('visible');
+            loadingOverlay.classList.add('visible');
+
+            setTimeout(() => {
+                loadingOverlay.classList.remove('visible');
+                
+                let sentAmount;
+                if (selectedOption.id === 'custom-coin-option') {
+                    sentAmount = formatNumber(customCoinData.amount);
+                } else {
+                    sentAmount = formatNumber(parseInt(selectedOption.dataset.amount));
+                }
+
+                recipientNameSpan.textContent = accountName;
+                sentAmountSpan.textContent = sentAmount;
+                successOverlay.classList.add('visible');
+
+                setTimeout(() => {
+                    successOverlay.classList.remove('visible');
+                }, 3000);
+            }, 3000);
+        });
+
+        paymentOptions.forEach(option => {
+            option.addEventListener('click', () => {
+                paymentOptions.forEach(opt => opt.classList.remove('selected'));
+                option.classList.add('selected');
+                option.querySelector('input[type="radio"]').checked = true;
+            });
+        });
+
+        closeSummaryBtn.addEventListener('click', () => { orderSummaryOverlay.classList.remove('visible'); });
+
+        [orderSummaryOverlay, paymentOverlay, successOverlay].forEach(overlay => {
+            overlay.addEventListener('click', (e) => {
+                if (e.target === overlay || e.target.classList.contains('payment-selection-modal')) {
+                    overlay.classList.remove('visible');
+                }
+            });
+        });
+        // ▲▲▲ 変更箇所 ▲▲▲
+    </script>
+</body>
+</html>
